@@ -1,23 +1,39 @@
-# Multimedia Education Builder
+# Конструктор мультимедийных учебных изданий
 
-No-code web application for creating multimedia educational publications.
+Веб-приложение для создания интерактивных учебных курсов и мультимедийных материалов без навыков программирования.
 
-## Product structure
-A course contains multiple lessons (topics). Each lesson contains multiple modules (subtopics). Every module can include theory, practice, audio/pronunciation, video, images and interactive tasks. A lesson assessment becomes available after all its modules are completed. The course final assessment unlocks after all lesson assessments are passed.
+## Как устроен курс
 
-## Current prototype
-- Course outline with lessons and nested modules
-- Editable module theory and practice tasks
-- Required-practice toggle per module
-- Configurable lesson passing score
-- Add lessons, modules and practice tasks
-- Preview modal and local browser saving
-- Responsive editor layout
+Курс состоит из уроков. В каждом уроке находятся модули. Внутри модуля размещаются теория, практика и другие учебные материалы.
 
-## Run locally
+Итоговая проверка урока должна открываться после завершения всех его модулей. Итоговая аттестация курса должна открываться после успешного прохождения итоговых проверок всех уроков.
+
+## Что уже есть в прототипе
+
+- Рабочая область редактора и структура курса.
+- Добавление уроков, модулей и практических заданий.
+- Редактирование названий модулей, теории и практики.
+- Настройка обязательности практики для каждого модуля.
+- Настройка проходного балла итоговой проверки урока.
+- Предпросмотр учебного материала.
+- Демонстрация учебного прогресса: отметка изученной теории и выполненных заданий.
+- Условный доступ к итоговой проверке урока после завершения всех модулей.
+- Условный доступ к итоговой аттестации после прохождения проверок всех уроков.
+- Сохранение материалов и демонстрационного прогресса в браузере.
+
+## Важно о текущей версии
+
+Это прототип интерфейса. Итоговые проверки пока демонстрационные: кнопка имитирует успешное прохождение. Настоящие вопросы, автоматическая проверка ответов, расчёт баллов, ограничение попыток и серверное хранение ещё не реализованы.
+
+Также пока не подключены регистрация и вход, база данных, загрузка медиафайлов, экспорт HTML5/SCORM/PDF и публикация курса.
+
+## Как запустить на компьютере
+
+Нужен установленный Node.js.
+
 ```bash
 npm install
 npm run dev
 ```
 
-This is the first frontend prototype. Authentication, API, database persistence, media storage, assessment engine, exports and publishing are planned for subsequent iterations.
+После запуска Vite покажет локальный адрес приложения в терминале.
