@@ -116,3 +116,37 @@
 
 /* Резервное копирование */
 .backup-page{padding:38px;max-width:1100px}.backup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}.backup-card,.backup-details{background:#fff;border:1px solid #e8ecf3;border-radius:13px;padding:22px}.backup-icon{width:42px;height:42px;border-radius:11px;background:#e8faff;color:#159bb4;display:grid;place-items:center}.backup-card h2,.backup-details h2{font-size:15px;margin:16px 0 9px}.backup-card p,.backup-details li{font-size:11px;line-height:1.7;color:#758198}.backup-card .primary{margin-top:12px}.backup-file{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 14px;border:1px solid #dfe6ee;border-radius:8px;background:#fff;color:#53617a;font-size:11px;font-weight:600;cursor:pointer}.backup-file:hover{border-color:#72dff4;background:#f5fdff}.backup-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.backup-message{padding:13px 15px;border-radius:9px;margin:12px 0;font-size:11px;line-height:1.6}.backup-message.success{background:#effaf4;color:#28794b}.backup-message.failure{background:#fff0f2;color:#b43e55}.backup-details{margin-top:18px}.backup-details h2{margin-top:8px}.backup-details ul{padding-left:19px;margin:8px 0 22px}.backup-details li{padding:3px 0}@media(max-width:720px){.backup-page{padding:20px 14px}.backup-grid{grid-template-columns:1fr}.backup-card,.backup-details{padding:17px}}
+
+
+/* Управление учебными группами */
+.groups-page{max-width:1180px;padding:34px 36px 56px}
+.groups-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:22px}
+.groups-heading h1{font-size:29px;letter-spacing:-.8px;margin:8px 0 5px}
+.groups-heading p,.groups-section-head p{font-size:12px;color:#8792a5;margin:0;line-height:1.6}
+.groups-local{font-size:10px;color:#66758c;background:#f1f5f9;padding:8px 11px;border-radius:20px;white-space:nowrap}
+.groups-create{display:flex;gap:10px;background:#fff;border:1px solid #e6eaf1;border-radius:12px;padding:14px;margin-bottom:16px}
+.groups-create input{flex:1;min-width:0;border:1px solid #e1e6ef;border-radius:8px;padding:11px 12px;font-size:12px;outline:none}
+.groups-create input:focus{border-color:#6dcde0}
+.groups-create button{white-space:nowrap}
+.groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px;margin-bottom:18px}
+.group-card{background:#fff;border:1px solid #e6eaf1;border-radius:12px;padding:17px;min-width:0}
+.group-card.active{border-color:#75cddd;box-shadow:0 0 0 2px #e9f9fc}
+.group-card-top{display:flex;justify-content:space-between;align-items:center}
+.group-icon{width:38px;height:38px;border-radius:10px;background:#edf9fb;color:#239db2;display:grid;place-items:center}
+.group-active{font-size:10px;color:#18824b;background:#effaf4;border-radius:20px;padding:5px 8px}
+.group-card h2{font-size:16px;color:#26344d;margin:13px 0 4px;overflow-wrap:anywhere}
+.group-card p{font-size:11px;color:#8994a7;margin:0}
+.group-card-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.group-card-actions button{font-size:10px;padding:8px 9px}
+.group-delete{border:0;background:transparent;color:#bd4d55;font-size:10px;padding:8px;cursor:pointer}
+.groups-empty{background:#fff;border:1px dashed #dce3ed;border-radius:11px;padding:22px;text-align:center;color:#8792a5;font-size:12px;grid-column:1/-1}
+.groups-students{background:#fff;border:1px solid #e6eaf1;border-radius:12px;padding:18px}
+.groups-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px}
+.groups-section-head h2{font-size:16px;color:#26344d;margin:0 0 5px}
+.groups-section-head input{width:220px;max-width:45%;border:1px solid #e1e6ef;border-radius:8px;padding:9px 10px;font-size:11px;outline:none}
+.groups-student-list{display:grid}
+.groups-student-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #edf0f5;min-width:0}
+.groups-student-row>b{font-size:12px;color:#34425b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.groups-student-row select{width:190px;max-width:48%;border:1px solid #e1e6ef;border-radius:8px;background:#fff;padding:8px;font-size:11px;color:#53617a}
+.groups-note{font-size:10px;line-height:1.6;color:#8994a7;margin:13px 2px 0}
+@media(max-width:700px){.groups-page{padding:22px 14px 40px}.groups-heading{align-items:flex-start;flex-direction:column}.groups-heading h1{font-size:24px}.groups-create{flex-direction:column}.groups-create button{justify-content:center}.groups-section-head{flex-direction:column}.groups-section-head input{width:100%;max-width:none}.groups-student-row{gap:7px}.groups-student-row select{width:145px}.group-card-actions button{flex:1}}
