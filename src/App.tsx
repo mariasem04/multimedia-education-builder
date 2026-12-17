@@ -300,7 +300,7 @@ function BankLibrary({onBack,onInsert}:{onBack:()=>void;onInsert:(item:BankItem)
 const BACKUP_KEYS=[
  'medialearn-course','medialearn-student-name','medialearn-group-name','medialearn-students',
  'medialearn-results','medialearn-progress','medialearn-passed-lessons','medialearn-course-exam-passed',
- 'medialearn-quiz-attempts','medialearn-exam-attempts','medialearn-media','medialearn-bank'
+ 'medialearn-quiz-attempts','medialearn-exam-attempts','medialearn-media','medialearn-bank','medialearn-templates'
 ] as const;
 type BackupMediaFile={id:number;name:string;mime:string;size:number;dataUrl:string};
 type BackupFile={format:'medialearn-backup';version:2;createdAt:string;data:Record<string,string|null>;mediaFiles:BackupMediaFile[]};
