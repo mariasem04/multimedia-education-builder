@@ -150,3 +150,8 @@
 .groups-student-row select{width:190px;max-width:48%;border:1px solid #e1e6ef;border-radius:8px;background:#fff;padding:8px;font-size:11px;color:#53617a}
 .groups-note{font-size:10px;line-height:1.6;color:#8994a7;margin:13px 2px 0}
 @media(max-width:700px){.groups-page{padding:22px 14px 40px}.groups-heading{align-items:flex-start;flex-direction:column}.groups-heading h1{font-size:24px}.groups-create{flex-direction:column}.groups-create button{justify-content:center}.groups-section-head{flex-direction:column}.groups-section-head input{width:100%;max-width:none}.groups-student-row{gap:7px}.groups-student-row select{width:145px}.group-card-actions button{flex:1}}
+
+.group-report{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:13px;padding:10px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}
+.group-report>div{display:grid;gap:3px;min-width:0}
+.group-report b{font-size:15px;color:#26344d}
+.group-report span{font-size:9px;color:#8994a7}
