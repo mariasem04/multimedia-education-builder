@@ -150,6 +150,7 @@ function AnalyticsDashboard({results}:{results:LearningResult[]}){
  const success=filtered.length?Math.round(passed/filtered.length*100):0;
  const students=new Set(filtered.map(x=>x.student.trim().toLowerCase()).filter(Boolean)).size;
  const groupSummary=Object.values(filtered.reduce<Record<string,{name:string;attempts:number;students:Set<string>;passed:number;sum:number}>>((acc,x)=>{const name=x.group?.trim()||'Без группы';if(!acc[name])acc[name]={name,attempts:0,students:new Set<string>(),passed:0,sum:0};acc[name].attempts++;if(x.student.trim())acc[name].students.add(x.student.trim().toLowerCase());if(x.status==='Пройдено')acc[name].passed++;acc[name].sum+=x.percent;return acc;},{})).map(x=>({name:x.name,attempts:x.attempts,students:x.students.size,success:Math.round(x.passed/x.attempts*100),average:Math.round(x.sum/x.attempts)})).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+ const learnerSummary=Object.values(filtered.reduce<Record<string,{key:string;student:string;group:string;attempts:number;sum:number;passed:number}>>((acc,x)=>{const student=x.student.trim()||'Обучающийся';const group=x.group?.trim()||'Без группы';const key=student+'|||'+group;if(!acc[key])acc[key]={key,student,group,attempts:0,sum:0,passed:0};acc[key].attempts++;acc[key].sum+=x.percent;if(x.status==='Пройдено')acc[key].passed++;return acc;},{})).map(x=>({...x,average:Math.round(x.sum/x.attempts),success:Math.round(x.passed/x.attempts*100)})).sort((a,b)=>a.student.localeCompare(b.student,'ru'));
  const groups=Object.values(filtered.reduce<Record<string,{key:string;course:string;lesson:string;module:string;count:number;sum:number;failed:number}>>((acc,x)=>{
   const key=[x.course,x.lesson,x.module].join('|||');
   if(!acc[key])acc[key]={key,course:x.course,lesson:x.lesson,module:x.module,count:0,sum:0,failed:0};
@@ -178,6 +179,9 @@ function AnalyticsDashboard({results}:{results:LearningResult[]}){
   </div>
   <article className="analytics-panel analytics-groups"><div className="analytics-panel-head"><div><h2>Сводка по учебным группам</h2><p>Сравнение результатов по группе, указанной при прохождении теста.</p></div></div>
    {groupSummary.length?<div className="analytics-table-wrap"><table className="analytics-table"><thead><tr><th>Группа</th><th>Обучающихся</th><th>Попыток</th><th>Средний балл</th><th>Успешно</th></tr></thead><tbody>{groupSummary.map(x=><tr key={x.name}><td><b>{x.name}</b></td><td>{x.students}</td><td>{x.attempts}</td><td>{x.average}%</td><td>{x.success}%</td></tr>)}</tbody></table></div>:<div className="analytics-empty">Пока нет данных по группам.</div>}
+  </article>
+  <article className="analytics-panel analytics-learners"><div className="analytics-panel-head"><div><h2>Успеваемость обучающихся</h2><p>Сводка по каждому имени и группе на основе всех отфильтрованных попыток.</p></div></div>
+   {learnerSummary.length?<div className="analytics-table-wrap"><table className="analytics-table"><thead><tr><th>Обучающийся</th><th>Группа</th><th>Попыток</th><th>Средний балл</th><th>Успешно</th></tr></thead><tbody>{learnerSummary.map(x=><tr key={x.key}><td><b>{x.student}</b></td><td>{x.group}</td><td>{x.attempts}</td><td>{x.average}%</td><td>{x.success}%</td></tr>)}</tbody></table></div>:<div className="analytics-empty">Пока нет данных по обучающимся.</div>}
   </article>
   <div className="analytics-grid">
    <article className="analytics-panel"><div className="analytics-panel-head"><div><h2>Активность за 7 дней</h2><p>Количество отправленных попыток по дням</p></div></div>
