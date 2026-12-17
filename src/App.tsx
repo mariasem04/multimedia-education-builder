@@ -250,53 +250,89 @@ function BankLibrary({onBack,onInsert}:{onBack:()=>void;onInsert:(item:BankItem)
 }
 
 
+
 const BACKUP_KEYS=[
  'medialearn-course','medialearn-student-name','medialearn-group-name','medialearn-students',
  'medialearn-results','medialearn-progress','medialearn-passed-lessons','medialearn-course-exam-passed',
  'medialearn-quiz-attempts','medialearn-exam-attempts','medialearn-media','medialearn-bank'
 ] as const;
-type BackupFile={format:'medialearn-backup';version:1;createdAt:string;data:Record<string,string|null>};
+type BackupMediaFile={id:number;name:string;mime:string;size:number;dataUrl:string};
+type BackupFile={format:'medialearn-backup';version:2;createdAt:string;data:Record<string,string|null>;mediaFiles:BackupMediaFile[]};
+const openMediaBackupDb=()=>new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open('medialearn-media-db',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files')};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+const blobToDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)});
+const dataUrlToBlob=(value:string)=>{const parts=value.match(/^data:([^;,]+)?;base64,([A-Za-z0-9+/=]*)$/);if(!parts)throw new Error('Некорректное содержимое файла медиатеки.');const raw=atob(parts[2]);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:parts[1]||'application/octet-stream'})};
 function BackupManager(){
  const [notice,setNotice]=useState('');
  const [error,setError]=useState('');
- const exportBackup=()=>{
-  const data:Record<string,string|null>={};
-  BACKUP_KEYS.forEach(key=>{data[key]=localStorage.getItem(key)});
-  const backup:BackupFile={format:'medialearn-backup',version:1,createdAt:new Date().toISOString(),data};
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'});
-  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;
-  a.download='medialearn-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
-  setError('');setNotice('Резервная копия подготовлена. Сохраните файл в надёжном месте.');
- };
- const importBackup=(file:File)=>{
-  setError('');setNotice('');
-  if(file.size>20*1024*1024){setError('Файл слишком большой. Максимальный размер — 20 МБ.');return}
-  const reader=new FileReader();
-  reader.onload=()=>{
+ const [busy,setBusy]=useState(false);
+ const exportBackup=async()=>{
+  setBusy(true);setError('');setNotice('');
+  try{
+   const data:Record<string,string|null>={};BACKUP_KEYS.forEach(key=>{data[key]=localStorage.getItem(key)});
+   const mediaItems=JSON.parse(data['medialearn-media']||'[]') as MediaItem[];
+   if(!Array.isArray(mediaItems))throw new Error('Не удалось прочитать список файлов медиатеки.');
+   const total=mediaItems.reduce((sum,item)=>sum+(Number(item.size)||0),0);
+   if(total>100*1024*1024)throw new Error('Общий размер файлов медиатеки превышает 100 МБ. Удалите лишние файлы или создайте резервную копию без них.');
+   const database=await openMediaBackupDb();
+   const mediaFiles:BackupMediaFile[]=[];
    try{
-    const parsed=JSON.parse(String(reader.result)) as Partial<BackupFile>;
-    if(parsed.format!=='medialearn-backup'||parsed.version!==1||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Файл не является резервной копией MediaLearn поддерживаемого формата.');
-    const data=parsed.data as Record<string,unknown>;
-    for(const key of Object.keys(data)){if(!(BACKUP_KEYS as readonly string[]).includes(key))throw new Error('В файле обнаружен неизвестный раздел: '+key);if(data[key]!==null&&typeof data[key]!=='string')throw new Error('Повреждены данные раздела «'+key+'».')}
-    if(!('medialearn-course' in data)||typeof data['medialearn-course']!=='string')throw new Error('В копии отсутствуют данные курса.');
-    for(const key of BACKUP_KEYS){const value=data[key];if(typeof value==='string')JSON.parse(value)}
-    const course=JSON.parse(data['medialearn-course'] as string);
-    if(!course||typeof course.title!=='string'||!Array.isArray(course.lessons))throw new Error('Структура курса в файле повреждена.');
-    if(!window.confirm('Импорт заменит текущие локальные данные курса, прогресса, списка обучающихся и результатов. Текущие данные будут перезаписаны. Продолжить?'))return;
-    BACKUP_KEYS.forEach(key=>{const value=data[key];if(typeof value==='string')localStorage.setItem(key,value);else localStorage.removeItem(key)});
-    setNotice('Данные восстановлены. Приложение перезагрузится.');window.location.reload();
-   }catch(e){setError(e instanceof Error?e.message:'Не удалось прочитать файл резервной копии.')}
-  };
-  reader.onerror=()=>setError('Не удалось прочитать выбранный файл.');
-  reader.readAsText(file);
+    for(const item of mediaItems){
+     const blob=await new Promise<Blob|undefined>((resolve,reject)=>{const req=database.transaction('files').objectStore('files').get(item.id);req.onsuccess=()=>resolve(req.result as Blob|undefined);req.onerror=()=>reject(req.error)});
+     if(!blob)throw new Error('Файл «'+item.name+'» отсутствует в локальном хранилище. Проверьте медиатеку перед созданием копии.');
+     mediaFiles.push({id:item.id,name:item.name,mime:item.mime,size:item.size,dataUrl:await blobToDataUrl(blob)});
+    }
+   }finally{database.close()}
+   const backup:BackupFile={format:'medialearn-backup',version:2,createdAt:new Date().toISOString(),data,mediaFiles};
+   const blob=new Blob([JSON.stringify(backup)],{type:'application/json;charset=utf-8'});
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;
+   a.download='medialearn-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+   setNotice('Резервная копия создана, включая '+mediaFiles.length+' файлов медиатеки.');
+  }catch(e){setError(e instanceof Error?e.message:'Не удалось создать резервную копию.')}
+  finally{setBusy(false)}
+ };
+ const importBackup=async(file:File)=>{
+  setBusy(true);setError('');setNotice('');
+  try{
+   if(file.size>150*1024*1024)throw new Error('Файл слишком большой. Максимальный размер резервной копии — 150 МБ.');
+   const parsed=JSON.parse(await file.text()) as Partial<BackupFile>;
+   if(parsed.format!=='medialearn-backup'||![1,2].includes(parsed.version||0)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Файл не является резервной копией MediaLearn поддерживаемого формата.');
+   const data=parsed.data as Record<string,unknown>;
+   for(const key of Object.keys(data)){if(!(BACKUP_KEYS as readonly string[]).includes(key))throw new Error('В файле обнаружен неизвестный раздел: '+key);if(data[key]!==null&&typeof data[key]!=='string')throw new Error('Повреждены данные раздела «'+key+'».')}
+   if(typeof data['medialearn-course']!=='string')throw new Error('В копии отсутствуют данные курса.');
+   for(const key of BACKUP_KEYS){const value=data[key];if(typeof value==='string')JSON.parse(value)}
+   const course=JSON.parse(data['medialearn-course'] as string);
+   if(!course||typeof course.title!=='string'||!Array.isArray(course.lessons))throw new Error('Структура курса в файле повреждена.');
+   const mediaItems=JSON.parse((data['medialearn-media'] as string|null)||'[]');
+   if(!Array.isArray(mediaItems))throw new Error('Список медиатеки в файле повреждён.');
+   const mediaFiles=parsed.version===2?parsed.mediaFiles:undefined;
+   if(parsed.version===2&&!Array.isArray(mediaFiles))throw new Error('В резервной копии отсутствует содержимое медиатеки.');
+   const files=mediaFiles||[];
+   if(files.length!==mediaItems.length)throw new Error('Количество файлов не совпадает с каталогом медиатеки.');
+   const restored: {id:number;blob:Blob}[]=[];
+   for(const item of mediaItems){
+    const fileEntry=files.find(x=>x&&x.id===item.id);
+    if(!fileEntry||typeof fileEntry.dataUrl!=='string'||typeof fileEntry.name!=='string')throw new Error('Не найден файл медиатеки «'+(item.name||item.id)+'».');
+    const blob=dataUrlToBlob(fileEntry.dataUrl);
+    if(blob.size!==item.size||blob.type!==item.mime)throw new Error('Размер или формат файла «'+item.name+'» не совпадает с каталогом.');
+    restored.push({id:item.id,blob});
+   }
+   if(!window.confirm('Импорт заменит текущие локальные данные курса, прогресса, списка обучающихся, результатов и медиатеки. Текущие данные будут перезаписаны. Продолжить?'))return;
+   const database=await openMediaBackupDb();
+   try{
+    await new Promise<void>((resolve,reject)=>{const tx=database.transaction('files','readwrite');const store=tx.objectStore('files');store.clear();restored.forEach(item=>store.put(item.blob,item.id));tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Не удалось восстановить медиатеку.'))});
+   }finally{database.close()}
+   BACKUP_KEYS.forEach(key=>{const value=data[key];if(typeof value==='string')localStorage.setItem(key,value);else localStorage.removeItem(key)});
+   setNotice('Данные и файлы медиатеки восстановлены. Приложение перезагрузится.');window.location.reload();
+  }catch(e){setError(e instanceof Error?e.message:'Не удалось восстановить резервную копию.')}
+  finally{setBusy(false)}
  };
  return <section className="backup-page">
   <div className="results-heading"><div><span className="eyebrow">СОХРАННОСТЬ ДАННЫХ</span><h1>Резервная копия</h1><p>Сохраните данные конструктора в файл или восстановите их на другом устройстве.</p></div></div>
   <div className="backup-grid">
-   <article className="backup-card"><div className="backup-icon"><Download size={22}/></div><h2>Создать резервную копию</h2><p>Сформировать JSON-файл с курсом, списком обучающихся, группой, историей результатов, учебным прогрессом, попытками проверок и банком заданий.</p><button className="primary" onClick={exportBackup}><Download size={16}/>Скачать резервную копию</button></article>
-   <article className="backup-card"><div className="backup-icon"><Save size={22}/></div><h2>Восстановить из файла</h2><p>Выберите ранее сохранённый файл MediaLearn. Перед заменой данных приложение проверит его формат и структуру курса.</p><label className="backup-file"><input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)importBackup(file);e.currentTarget.value=''}}/>Выбрать файл резервной копии</label></article>
+   <article className="backup-card"><div className="backup-icon"><Download size={22}/></div><h2>Создать резервную копию</h2><p>Сформировать JSON-файл с курсом, списком обучающихся, группой, историей результатов, учебным прогрессом, банком заданий и файлами медиатеки.</p><button className="primary" disabled={busy} onClick={exportBackup}><Download size={16}/>{busy?'Подготовка…':'Скачать резервную копию'}</button></article>
+   <article className="backup-card"><div className="backup-icon"><Save size={22}/></div><h2>Восстановить из файла</h2><p>Выберите ранее сохранённый файл MediaLearn. Перед заменой данных приложение проверит его формат, структуру курса и целостность файлов.</p><label className="backup-file">{busy?'Обработка…':'Выбрать файл резервной копии'}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void importBackup(file);e.currentTarget.value=''}}/></label></article>
   </div>
   {notice&&<div className="backup-message success">{notice}</div>}{error&&<div className="backup-message failure">{error}</div>}
-  <article className="backup-details"><h2>Что входит в резервную копию</h2><ul><li>Структура курса, уроки, модули, теория и тесты.</li><li>Банк тестов и заданий.</li><li>Список обучающихся, активное имя и учебная группа.</li><li>История попыток и аналитика по сохранённым результатам.</li><li>Прогресс обучения, статусы итоговых проверок и счётчики попыток.</li></ul><h2>Важные ограничения</h2><ul><li>Импорт заменяет соответствующие данные в текущем браузере. Перед восстановлением сохраните отдельную копию текущего состояния.</li><li>Резервная копия не содержит сами загруженные файлы медиатеки: они хранятся отдельно в IndexedDB браузера. Их перенос пока не поддерживается.</li><li>Файл может содержать имена обучающихся и результаты. Храните его в безопасном месте и не передавайте посторонним.</li><li>Резервная копия не обеспечивает автоматическую синхронизацию: для переноса скачайте файл на одном устройстве и импортируйте на другом.</li></ul></article>
+  <article className="backup-details"><h2>Что входит в резервную копию</h2><ul><li>Структура курса, уроки, модули, теория и тесты.</li><li>Банк тестов и заданий.</li><li>Список обучающихся, активное имя и учебная группа.</li><li>История попыток и аналитика по сохранённым результатам.</li><li>Прогресс обучения, статусы итоговых проверок и счётчики попыток.</li><li>Загруженные изображения, GIF-анимации, аудио и видео из медиатеки.</li></ul><h2>Важные ограничения</h2><ul><li>Импорт заменяет соответствующие данные в текущем браузере. Перед восстановлением сохраните отдельную копию текущего состояния.</li><li>Размер всех файлов медиатеки для экспорта ограничен 100 МБ; размер файла резервной копии при импорте — 150 МБ.</li><li>Файл может содержать учебные материалы, имена обучающихся и результаты. Храните его в безопасном месте и не передавайте посторонним.</li><li>Резервная копия не обеспечивает автоматическую синхронизацию: для переноса скачайте файл на одном устройстве и импортируйте на другом.</li><li>Поддерживаются резервные копии старого формата версии 1 и нового формата версии 2.</li></ul></article>
  </section>
 }
