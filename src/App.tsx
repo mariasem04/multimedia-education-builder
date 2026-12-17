@@ -287,7 +287,7 @@ function BackupManager(){
  const exportBackup=async()=>{
   setBusy(true);setError('');setNotice('');
   try{
-   const data:Record<string,string|null>={};BACKUP_KEYS.forEach(key=>{data[key]=localStorage.getItem(key)});
+   const data:Record<string,string|null>={};const backupKeys=[...BACKUP_KEYS,...Object.keys(localStorage).filter(key=>key.startsWith('medialearn-learner-state-'))];backupKeys.forEach(key=>{data[key]=localStorage.getItem(key)});
    const mediaItems=JSON.parse(data['medialearn-media']||'[]') as MediaItem[];
    if(!Array.isArray(mediaItems))throw new Error('Не удалось прочитать список файлов медиатеки.');
    const total=mediaItems.reduce((sum,item)=>sum+(Number(item.size)||0),0);
@@ -316,7 +316,7 @@ function BackupManager(){
    const parsed=JSON.parse(await file.text()) as Partial<BackupFile>;
    if(parsed.format!=='medialearn-backup'||![1,2].includes(parsed.version||0)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Файл не является резервной копией MediaLearn поддерживаемого формата.');
    const data=parsed.data as Record<string,unknown>;
-   for(const key of Object.keys(data)){if(!(BACKUP_KEYS as readonly string[]).includes(key))throw new Error('В файле обнаружен неизвестный раздел: '+key);if(data[key]!==null&&typeof data[key]!=='string')throw new Error('Повреждены данные раздела «'+key+'».')}
+   for(const key of Object.keys(data)){if(!(BACKUP_KEYS as readonly string[]).includes(key)&&!key.startsWith('medialearn-learner-state-'))throw new Error('В файле обнаружен неизвестный раздел: '+key);if(data[key]!==null&&typeof data[key]!=='string')throw new Error('Повреждены данные раздела «'+key+'».')}
    if(typeof data['medialearn-course']!=='string')throw new Error('В копии отсутствуют данные курса.');
    for(const key of BACKUP_KEYS){const value=data[key];if(typeof value==='string')JSON.parse(value)}
    const course=JSON.parse(data['medialearn-course'] as string);
@@ -341,7 +341,7 @@ function BackupManager(){
    try{
     await new Promise<void>((resolve,reject)=>{const tx=database.transaction('files','readwrite');const store=tx.objectStore('files');store.clear();restored.forEach(item=>store.put(item.blob,item.id));tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Не удалось восстановить медиатеку.'))});
    }finally{database.close()}
-   BACKUP_KEYS.forEach(key=>{const value=data[key];if(typeof value==='string')localStorage.setItem(key,value);else localStorage.removeItem(key)});
+   Object.keys(localStorage).filter(key=>key.startsWith('medialearn-learner-state-')).forEach(key=>localStorage.removeItem(key));Object.keys(data).forEach(key=>{const value=data[key];if(typeof value==='string')localStorage.setItem(key,value);else localStorage.removeItem(key)});
    setNotice('Данные и файлы медиатеки восстановлены. Приложение перезагрузится.');window.location.reload();
   }catch(e){setError(e instanceof Error?e.message:'Не удалось восстановить резервную копию.')}
   finally{setBusy(false)}
@@ -353,6 +353,6 @@ function BackupManager(){
    <article className="backup-card"><div className="backup-icon"><Save size={22}/></div><h2>Восстановить из файла</h2><p>Выберите ранее сохранённый файл MediaLearn. Перед заменой данных приложение проверит его формат, структуру курса и целостность файлов.</p><label className="backup-file">{busy?'Обработка…':'Выбрать файл резервной копии'}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void importBackup(file);e.currentTarget.value=''}}/></label></article>
   </div>
   {notice&&<div className="backup-message success">{notice}</div>}{error&&<div className="backup-message failure">{error}</div>}
-  <article className="backup-details"><h2>Что входит в резервную копию</h2><ul><li>Структура курса, уроки, модули, теория и тесты.</li><li>Банк тестов и заданий.</li><li>Список обучающихся, активное имя и учебная группа.</li><li>История попыток и аналитика по сохранённым результатам.</li><li>Прогресс обучения, статусы итоговых проверок и счётчики попыток.</li><li>Загруженные изображения, GIF-анимации, аудио и видео из медиатеки.</li></ul><h2>Важные ограничения</h2><ul><li>Импорт заменяет соответствующие данные в текущем браузере. Перед восстановлением сохраните отдельную копию текущего состояния.</li><li>Размер всех файлов медиатеки для экспорта ограничен 100 МБ; размер файла резервной копии при импорте — 150 МБ.</li><li>Файл может содержать учебные материалы, имена обучающихся и результаты. Храните его в безопасном месте и не передавайте посторонним.</li><li>Резервная копия не обеспечивает автоматическую синхронизацию: для переноса скачайте файл на одном устройстве и импортируйте на другом.</li><li>Поддерживаются резервные копии старого формата версии 1 и нового формата версии 2.</li></ul></article>
+  <article className="backup-details"><h2>Что входит в резервную копию</h2><ul><li>Структура курса, уроки, модули, теория и тесты.</li><li>Банк тестов и заданий.</li><li>Список обучающихся, активное имя и учебная группа.</li><li>История попыток и аналитика по сохранённым результатам.</li><li>Прогресс обучения, статусы итоговых проверок и счётчики попыток отдельно для каждого профиля обучающегося.</li><li>Загруженные изображения, GIF-анимации, аудио и видео из медиатеки.</li></ul><h2>Важные ограничения</h2><ul><li>Импорт заменяет соответствующие данные в текущем браузере. Перед восстановлением сохраните отдельную копию текущего состояния.</li><li>Размер всех файлов медиатеки для экспорта ограничен 100 МБ; размер файла резервной копии при импорте — 150 МБ.</li><li>Файл может содержать учебные материалы, имена обучающихся и результаты. Храните его в безопасном месте и не передавайте посторонним.</li><li>Резервная копия не обеспечивает автоматическую синхронизацию: для переноса скачайте файл на одном устройстве и импортируйте на другом.</li><li>Поддерживаются резервные копии старого формата версии 1 и нового формата версии 2.</li></ul></article>
  </section>
 }
