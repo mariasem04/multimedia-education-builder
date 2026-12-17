@@ -1,4 +1,4 @@
-name: Проверка сборки
+name: Сборка и публикация MediaLearn
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: TypeScript и Vite
+    name: Проверка и сборка
     runs-on: ubuntu-latest
     steps:
       - name: Получить исходный код
@@ -25,5 +25,29 @@ jobs:
           node-version: 20
       - name: Установить зависимости
         run: npm install
-      - name: Проверить типы и собрать приложение
+      - name: Проверить TypeScript и собрать приложение
         run: npm run build
+      - name: Настроить GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - name: Подготовить сайт для публикации
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    name: Опубликовать сайт
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
