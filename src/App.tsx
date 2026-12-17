@@ -306,7 +306,7 @@ function BackupManager(){
    if(!Array.isArray(mediaItems))throw new Error('Список медиатеки в файле повреждён.');
    const mediaFiles=parsed.version===2?parsed.mediaFiles:undefined;
    if(parsed.version===2&&!Array.isArray(mediaFiles))throw new Error('В резервной копии отсутствует содержимое медиатеки.');
-   if(parsed.version===1&&mediaItems.length){data['medialearn-media']=JSON.stringify([]);}
+   if(Number(parsed.version)===1&&mediaItems.length){data['medialearn-media']=JSON.stringify([]);}
    const files=mediaFiles||[];
    if(files.length!==mediaItems.length)throw new Error('Количество файлов не совпадает с каталогом медиатеки.');
    const restored: {id:number;blob:Blob}[]=[];
