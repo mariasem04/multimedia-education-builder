@@ -139,6 +139,22 @@ function MediaLibrary({onInsert,onCancel}:{onInsert:(id:number)=>void;onCancel:(
 }
 
 
+
+function ResultsHistory({results,studentName,onStudentNameChange,onClear}:{results:LearningResult[];studentName:string;onStudentNameChange:(name:string)=>void;onClear:()=>void}){
+ const passed=results.filter(x=>x.status==='Пройдено').length;
+ const average=results.length?Math.round(results.reduce((n,x)=>n+x.percent,0)/results.length):0;
+ const [query,setQuery]=useState('');
+ const visible=results.filter(x=>[x.student,x.course,x.lesson,x.module,x.kind].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const exportCsv=()=>{const header=['Обучающийся','Курс','Урок','Модуль/проверка','Тип','Баллы','Максимум','Процент','Попытка','Статус','Дата'];const rows=visible.map(x=>[x.student,x.course,x.lesson,x.module,x.kind,x.earned,x.maximum,x.percent+'%',x.attempt,x.status,new Date(x.date).toLocaleString('ru-RU')]);const csv=[header,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='istoriya-rezultatov.csv';a.click();URL.revokeObjectURL(url)};
+ return <section className="results-page"><div className="results-heading"><div><span className="eyebrow">УСПЕВАЕМОСТЬ</span><h1>История результатов</h1><p>Попытки тестов и итоговых проверок, сохранённые в этом браузере.</p></div><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={16}/>Экспорт CSV</button></div>
+ <div className="results-profile"><label>Имя обучающегося<input value={studentName} maxLength={80} onChange={e=>onStudentNameChange(e.target.value)} placeholder="Введите имя"/></label><small>Это имя будет записываться в новые результаты. Уже сохранённые записи не изменяются.</small></div>
+ <div className="results-stats"><div><small>Всего попыток</small><strong>{results.length}</strong></div><div><small>Успешных</small><strong>{passed}</strong></div><div><small>Средний результат</small><strong>{average}%</strong></div></div>
+ <div className="results-toolbar"><div><h2>Все попытки</h2><span>{visible.length} записей</span></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по обучающемуся, уроку или модулю"/></div>
+ {visible.length?<div className="results-list">{visible.map(x=><article className="result-card" key={x.id}><div className="result-main"><div><b>{x.student}</b><span>{x.course}</span></div><span className={'result-status '+(x.status==='Пройдено'?'passed':'failed')}>{x.status}</span></div><h3>{x.module}</h3><p>{x.lesson} · {x.kind}</p><div className="result-meta"><b>{x.earned} / {x.maximum} баллов</b><strong>{x.percent}%</strong><span>Попытка {x.attempt}</span><time>{new Date(x.date).toLocaleString('ru-RU')}</time></div><div className="result-progress"><i style={{width:Math.max(0,Math.min(100,x.percent))+'%'}}/></div></article>)}</div>:<div className="results-empty"><ChartNoAxesColumn size={32}/><b>{results.length?'Ничего не найдено':'История пока пуста'}</b><p>{results.length?'Измените поисковый запрос.':'Когда обучающийся отправит ответы на тест или итоговую проверку, результат появится здесь.'}</p></div>}
+ {results.length>0&&<div className="results-footer"><span>Данные хранятся только в этом браузере.</span><button className="text-danger" onClick={()=>{if(window.confirm('Удалить всю историю результатов из этого браузера?'))onClear()}}>Очистить историю</button></div>}
+ </section>
+}
+
 type BankQuestion={id:number;type:QuestionType;prompt:string;options:string[];answer:string;points:number;feedback:string};
 type BankItem={id:number;title:string;kind:'test'|'assignment';questions:BankQuestion[];updated:string};
 function BankLibrary({onBack,onInsert}:{onBack:()=>void;onInsert:(item:BankItem)=>void}){
