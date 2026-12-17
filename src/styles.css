@@ -94,3 +94,22 @@
 /* Учебные группы в журнале и аналитике */
 .results-profile{flex-wrap:wrap}.results-profile label{flex:1}.analytics-groups{margin-bottom:14px}
 @media(max-width:700px){.results-profile label{width:100%;flex:auto}}
+
+/* Список обучающихся */
+.results-roster{background:#fff;border:1px solid #e8eaf0;border-radius:16px;padding:20px;margin:18px 0}
+.results-roster h2{font-size:17px;margin:0 0 5px}
+.results-roster p{font-size:13px;color:#778096;margin:0 0 14px}
+.roster-add{display:flex;gap:10px;margin-bottom:14px}
+.roster-add input{flex:1;min-width:0}
+.roster-add button{white-space:nowrap}
+.roster-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.roster-item{display:flex;align-items:center;gap:6px;border:1px solid #e8eaf0;border-radius:10px;padding:5px 8px}
+.roster-item.active{border-color:#8795e8;background:#f6f7ff}
+.roster-item>button:first-child{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:5px 0;color:inherit;cursor:pointer}
+.roster-item>button:first-child>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster-avatar{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:50%;background:#edf0fa;font-weight:700;font-size:12px}
+.roster-item b{font-size:10px;color:#5966b4;white-space:nowrap}
+.roster-remove{border:0;background:transparent;color:#9aa0ad;font-size:20px;cursor:pointer;padding:2px 6px}
+.roster-empty{padding:16px;border:1px dashed #d9deea;border-radius:10px;color:#858da0;font-size:13px;text-align:center;margin-bottom:10px}
+.results-roster>small{display:block;color:#858da0;font-size:11px;margin-top:12px}
+@media(max-width:600px){.results-roster{padding:14px}.roster-add{flex-direction:column}.roster-add button{justify-content:center}.roster-list{grid-template-columns:1fr}}
