@@ -86,3 +86,6 @@
 .analytics-note{font-size:10px;line-height:1.6;color:#8994a7;margin:4px 0}
 @media(max-width:900px){.analytics-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:1fr}.analytics-recent-row{grid-template-columns:minmax(120px,1fr) 45px 90px}.analytics-recent-row time{grid-column:1/-1;text-align:left}}
 @media(max-width:650px){.analytics-page{padding:22px 13px 40px}.analytics-heading{align-items:flex-start;flex-direction:column}.analytics-heading h1{font-size:24px}.analytics-filter{flex-wrap:wrap;gap:6px}.analytics-filter input{flex-basis:calc(100% - 35px)}.analytics-filter span{padding:0 0 9px 26px}.analytics-stats{gap:8px}.analytics-stats article{padding:12px}.analytics-stats strong{font-size:23px}.analytics-panel{padding:14px}.analytics-recent-row{grid-template-columns:minmax(100px,1fr) 42px 85px;gap:7px}.analytics-recent-row time{font-size:9px}}
+
+/* Статистика по отдельным вопросам */
+.analytics-question-panel .analytics-table td:first-child{min-width:220px;max-width:360px;white-space:normal}.analytics-question-panel .analytics-table td:first-child b{white-space:normal;line-height:1.45}.analytics-question-panel .analytics-table td:nth-child(2){min-width:130px}
